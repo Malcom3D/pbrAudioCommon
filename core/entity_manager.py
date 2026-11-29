@@ -48,7 +48,7 @@ class EntityManager:
     # ------------------------------------------------------------------
     # Construction
     # ------------------------------------------------------------------
-    def __init__(self, config: str, *, hot_cache_size: int = 512):
+    def __init__(self, config: str, *, hot_cache_size: int = 1024):
         if self._initialized:
             return
 

@@ -89,9 +89,9 @@ class KleptoEntityStoreConfig:
     fsync: bool = True
     # Entities listed here will be pickled -> bz2-compressed before being
     # handed to klepto. On read, the blob is decompressed and unpickled.
-    bz2_entities: Tuple[str, ...] = ("score_tracks",)
+    bz2_entities: Tuple[str, ...] = ("score_tracks", "forces")
     # Minimum payload size (bytes) before compressing.
-    bz2_min_bytes: int = 1 << 24      # 16 MiB
+    bz2_min_bytes: int = 1 << 26      # 64 MiB
     bz2_compresslevel: int = 5        # 1 (fast) .. 9 (best)
 
 @dataclass
