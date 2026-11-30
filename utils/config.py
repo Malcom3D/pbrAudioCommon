@@ -28,6 +28,7 @@ from ..lib.frequency_response import SpatialFrequencyResponse
 class SystemConfig:
     collection: str = None
     physical_core: int = None
+    process_limit: int = None
     sample_rate: int = 48000
     bit_depth: int = 32
     fps: int = 24 # video fps
