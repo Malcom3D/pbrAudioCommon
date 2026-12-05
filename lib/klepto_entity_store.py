@@ -41,6 +41,9 @@ _BZ2_MAGIC = b"BZ2\x01"   # 4-byte tag: our own container format
 _BZ2_HEADER = _BZ2_MAGIC + b"\x00" * 4  # optional alignment padding
 _PRESERVE_BLOSC2_ENTITIES = frozenset({"score_tracks"})
 
+# Serializes accesses with a sidecar lock file so several processes can safely write concurrently
+os.environ["BLOSC_LOCKING"] = "1"
+
 @nb.njit(cache=True, fastmath=True, nogil=True, parallel=False)
 def _pack_float32_arrays(arrays: List[np.ndarray], out: np.ndarray) -> int:
     """

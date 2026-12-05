@@ -38,10 +38,13 @@ dtype, chunks, blocks and compression parameters all round-trip.
 
 from __future__ import annotations
 
+import os
 import blosc2
 import numpy as np
 from typing import Any, Optional, Union
 
+# Serializes accesses with a sidecar lock file so several processes can safely write concurrently
+os.environ["BLOSC_LOCKING"] = "1"
 
 class PicklableBlosc2NDArray:
     """

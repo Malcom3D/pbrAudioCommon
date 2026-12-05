@@ -31,6 +31,9 @@ from ..lib.blosc2_pickle import wrap_for_pickle, unwrap_from_pickle
 # 16 MiB threshold for switching from in-memory numpy to blosc2 NDArray storage.
 _BLOSC2_THRESHOLD_BYTES = 16 * 1024 * 1024  # 16 MiB
 
+# Serializes accesses with a sidecar lock file so several processes can safely write concurrently
+os.environ["BLOSC_LOCKING"] = "1"
+
 def _to_blosc2(tag: str, arr: Union[np.ndarray, blosc2.NDArray, None], cparams: blosc2.CParams = None, dparams: blosc2.DParams = None) -> Union[np.ndarray, blosc2.NDArray, None]:
     """
     Return `arr` as a persistent `blosc2.NDArray` if it contains more than
