@@ -642,8 +642,7 @@ class HertzianContact:
         if tangential_velocity > VELOCITY_STATIC_THRESHOLD:
             # Calculate friction utilization
             max_friction_force = avg_friction * normal_force if normal_force > 0 else 0
-            friction_utilization = (tangential_force / max_friction_force 
-                                   if max_friction_force > 0 else 0.5)
+            friction_utilization = (tangential_force / max_friction_force if max_friction_force > 0 else 0.5)
         
             # Base sliding factor (inversely related to rolling)
             base_sliding = max(0, 1.0 - factors['rolling_factor'] - factors['static_factor'])
