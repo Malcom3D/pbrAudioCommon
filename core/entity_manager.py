@@ -92,7 +92,7 @@ class EntityManager:
             "medium_properties": "MediumProperties",
         }
         self.entities_map = {
-            "sources": ["ParticlesSource", "ObjectSource", "EnvironmetSource", "SphericalSource", "PlanarSource"],
+            "sources": ["ParticlesSource", "ObjectSource", "EnvironmentSource", "SphericalSource", "PlanarSource"],
             "objects": ["AcousticObject", "SurfaceVoxelObject"],
             "outputs": ["AmbisonicOutput", "OmnidirectionalOutput", "Figure8Output", "CardioidOutput", "HypercardioidOutput"],
             "wave_propagators": "WavePropagator",
