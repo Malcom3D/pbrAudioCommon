@@ -33,13 +33,13 @@ _EAGER_COLLECTIONS = frozenset({})
 # Singletons always kept in _singleton dict (not persisted together).
 _EAGER_SINGLETONS = frozenset({
     "config", "frames", "sample_counter", "connected_buffer",
-    "frequency_bands", "soxel_grid", "geometry_data",
-    "material_properties", "medium_properties",
+    "frequency_bands",
 })
 
 _EAGER_EFFIMERAL = frozenset({
     "connected_buffer", "rigidbody_synth", "resonance_synth",
-    "objects", "sources", "outputs", "wave_propagators"
+    "objects", "sources", "outputs", "wave_propagators", 
+    "soxel_grid", "geometry_data", "material_properties", "medium_properties",
 })
 
 class EntityManager:
