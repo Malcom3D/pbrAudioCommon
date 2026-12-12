@@ -28,7 +28,7 @@ from ..lib.klepto_entity_store import KleptoEntityStore
 from ..lib.debug_utils import debug_print, set_debug, set_debug_prefix
 
 # Collections that should be fully hydrated at init-time, and always kept hot.
-_EAGER_COLLECTIONS = frozenset({"objects"})
+_EAGER_COLLECTIONS = frozenset({})
 
 # Singletons always kept in _singleton dict (not persisted together).
 _EAGER_SINGLETONS = frozenset({
@@ -39,7 +39,7 @@ _EAGER_SINGLETONS = frozenset({
 
 _EAGER_EFFIMERAL = frozenset({
     "connected_buffer", "rigidbody_synth", "resonance_synth",
-    "sources", "outputs", "wave_propagators"
+    "objects", "sources", "outputs", "wave_propagators"
 })
 
 class EntityManager:
