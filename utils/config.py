@@ -38,6 +38,7 @@ class SystemConfig:
     cache_path: str = "./pbrAudioCache/"
     total_frames: int = None
     start_frame: int = None
+    current_frame: int = None # used by per-sample renderer like blender "render animation"
     end_frame: int = None
     # physicsSolver only
     collision_margin: float = 0.05
