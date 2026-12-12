@@ -31,12 +31,10 @@ from ..lib.debug_utils import debug_print, set_debug, set_debug_prefix
 _EAGER_COLLECTIONS = frozenset({})
 
 # Singletons always kept in _singleton dict (not persisted together).
-_EAGER_SINGLETONS = frozenset({
-    "config", "frames", "sample_counter", "connected_buffer",
-    "frequency_bands",
-})
+_EAGER_SINGLETONS = frozenset({})
 
 _EAGER_EFFIMERAL = frozenset({
+    "config", "frames", "sample_counter", "connected_buffer", "frequency_bands",
     "connected_buffer", "rigidbody_synth", "resonance_synth",
     "objects", "sources", "outputs", "wave_propagators", 
     "soxel_grid", "geometry_data", "material_properties", "medium_properties",
