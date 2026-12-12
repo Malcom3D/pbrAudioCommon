@@ -56,6 +56,7 @@ class SystemConfig:
     # pbrAudioRay only
     output_format: str = 'AMBISONIC'
     surround_format: str = None
+    stereo_format: str = None
     enable_vog: bool = False
     stereo_hrtf: bool = False
     render_path: str = "/tmp/"
