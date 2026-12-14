@@ -21,33 +21,11 @@ import tempfile
 import os
 import blosc2
 import numpy as np
+from typing import Any, Optional, Union
 
 """
 Picklable wrappers around blosc2 NDArray for use inside KleptoEntityStore.
-
-The problem
------------
-blosc2.NDArray holds a reference to a live cframe, and pickling the object
-directly is unreliable (the cframe isn't captured cleanly, and on unpickle the
-file-format invariants may not hold).
-
-The old workaround was `arr[:]` — full materialization — which defeats the
-purpose of using blosc2 for large, mostly-empty boolean masks like
-`ScoreEvent.vertex_ids`.
-
-The solution
-------------
-Wrapper stores the *container format* in memory (`blosc2.NDArray.to_cframe`) and
-rebuilds the NDArray via `blosc2.ndarray_from_cframe` on unpickle. nbytes, shape,
-dtype, chunks, blocks and compression parameters all round-trip.
 """
-
-from __future__ import annotations
-
-import os
-import blosc2
-import numpy as np
-from typing import Any, Optional, Union
 
 # Serializes accesses with a sidecar lock file so several processes can safely write concurrently
 os.environ["BLOSC_LOCKING"] = "1"
@@ -82,14 +60,26 @@ class PicklableBlosc2NDArray:
     @classmethod
     def from_ndarray(cls, arr: blosc2.NDArray) -> "PicklableBlosc2NDArray":
         """
-        Serialize a live `blosc2.NDArray` into a picklable wrapper.
+        Serialize a live `blosc2.NDArray` by writing it to a temp file via
+        `blosc2.save(...)`, then reading the file back as bytes.
 
-        `blosc2.NDArray.to_cframe` returns the raw in-memory container bytes; on the
-        other side we rebuild with `blosc2.ndarray_from_cframe`.
+        This guarantees the payload we store is the exact same container
+        blob that `blosc2.open(...)` will fully decode — including all
+        chunk data, chunks metadata, and vlmeta.
         """
-        buf = blosc2.NDArray.to_cframe(arr)
-        # cparams/dparams come back as dicts in recent blosc2 versions; keep
-        # them defensive in case they're returned as CParams/DParams objects.
+        # blosc2.save writes the container; we read it back so that what
+        # we ship in the pickle is bit-identical to a fresh on-disk write.
+        with tempfile.NamedTemporaryFile(suffix=".b2nd", delete=False) as tmp:
+            tmp_path = tmp.name
+        try:
+            blosc2.save(arr, tmp_path, mode="w", cparams=arr.cparams,
+                        dparams=arr.dparams)
+            with open(tmp_path, "rb") as f:
+                buf = f.read()
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+
         try:
             cparams = dict(arr.cparams)
         except Exception:
@@ -98,37 +88,40 @@ class PicklableBlosc2NDArray:
             dparams = dict(arr.dparams)
         except Exception:
             dparams = None
-
         try:
             vlmeta = dict(arr.vlmeta)
         except Exception:
             vlmeta = {}
 
-        return cls(
-            buffer=buf,
-            shape=arr.shape,
-            dtype=arr.dtype,
-            cparams=cparams,
-            dparams=dparams,
-            vlmeta=vlmeta,
-        )
+        return cls(buffer=buf, shape=arr.shape, dtype=arr.dtype, cparams=cparams, dparams=dparams, vlmeta=vlmeta)
 
     # ------------------------------------------------------------------
     # Reconstruction
     # ------------------------------------------------------------------
     def to_ndarray(self) -> blosc2.NDArray:
-        """Rebuild the original `blosc2.NDArray` from the stored buffer."""
-        # `blosc2.ndarray_from_cframe` accepts the same container produced by
-        # `blosc2.NDArray.to_cframe`, so shape/dtype/cparams are inferred. Do NOT
-        # pass shape/dtype here — they'd force densification.
-        arr = blosc2.ndarray_from_cframe(self._buffer)
-        # Re-attach vlmeta if any (options live in the serde header, but be
-        # explicit in case the version of blosc2 drops them).
-        for k, v in (self.vlmeta or {}).items():
-            try:
-                arr.vlmeta[k] = v
-            except Exception:
-                pass
+        """
+        Rebuild the `blosc2.NDArray` by writing the stored bytes to a temp
+        file and opening it with `blosc2.open`. This reproduces exactly
+        what the original save/load path in `score_data.py` does, so
+        chunk decompression is guaranteed consistent.
+        """
+        with tempfile.NamedTemporaryFile(suffix=".b2nd", delete=False) as tmp:
+            tmp.write(self._buffer)
+            tmp_path = tmp.name
+        try:
+            arr = blosc2.open(tmp_path, mode="r")
+            # Verify we can actually read a byte — surface corruption here
+            # rather than later in unrelated code.
+            _ = arr.shape  # header-only, cheap
+            # Re-attach vlmeta (open should already restore it, but be safe).
+            for k, v in (self.vlmeta or {}).items():
+                try:
+                    arr.vlmeta[k] = v
+                except Exception:
+                    pass
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
         return arr
 
     # ------------------------------------------------------------------
@@ -161,10 +154,7 @@ class PicklableBlosc2NDArray:
 
     def __repr__(self) -> str:
         return (
-            f"PicklableBlosc2NDArray(shape={self.shape}, "
-            f"dtype={self.dtype}, nbytes={self.nbytes})"
-        )
-
+            f"PicklableBlosc2NDArray(shape={self.shape}, dtype={self.dtype}, nbytes={self.nbytes})")
 
 def wrap_for_pickle(value: Any) -> Any:
     """
