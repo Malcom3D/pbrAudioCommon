@@ -158,6 +158,7 @@ class HertzianContact:
             duration = 2.94 * delta_max / relative_velocity
         else:
             duration = 0.01  # Default short duration
+        duration = min(duration, 0.05)
 
         # Get contact normal
         contact_normal = self._get_contact_normal(trajectory1, trajectory2, sample_idx)
