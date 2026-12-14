@@ -72,8 +72,8 @@ class PicklableBlosc2NDArray:
         with tempfile.NamedTemporaryFile(suffix=".b2nd", delete=False) as tmp:
             tmp_path = tmp.name
         try:
-            blosc2.save(arr, tmp_path, mode="w", cparams=arr.cparams,
-                        dparams=arr.dparams)
+#            blosc2.save(arr, tmp_path, mode="w", cparams=arr.cparams, dparams=arr.dparams)
+            blosc2.save(arr, tmp_path, mode="w")
             with open(tmp_path, "rb") as f:
                 buf = f.read()
         finally:
