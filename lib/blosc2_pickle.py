@@ -16,6 +16,12 @@
 # along with pbrAudio.  If not, see <https://www.gnu.org/licenses/>.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import io
+import tempfile
+import os
+import blosc2
+import numpy as np
+
 """
 Picklable wrappers around blosc2 NDArray for use inside KleptoEntityStore.
 
