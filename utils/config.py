@@ -193,7 +193,6 @@ class SynthPostProcessConfig:
 
 @dataclass
 class AcousticDomainConfig:
-    hash: str = None
     idx: int = 0
     name: str = "acoustic_domain"
     type: str = 'world'
@@ -202,11 +201,11 @@ class AcousticDomainConfig:
 
 @dataclass
 class SourceConfig:
-    hash: str = None
     idx: int
     name: str
     type: str  # "spherical", "planar"
     static: bool
+    hash: str = None
     size: float = None
     width: float = None
     height: float = None
@@ -218,11 +217,11 @@ class SourceConfig:
 
 @dataclass
 class OutputConfig:
-    hash: str = None
     idx: int
     name: str
     type: str  # "AMBI", "MONO"
     static: bool
+    hash: str = None
     size: float = None
     order: int = None
     spatial_arrangement_file: str = None
@@ -235,22 +234,22 @@ class OutputConfig:
 
 @dataclass
 class ParticlesConfig:
-    hash: str = None
     idx: int
     name: str
     obj_path: str
     static: bool
+    hash: str = None
     proxy: bool = True # False = hero particles object, True = massive particles object
     acoustic_shader: Optional[AcousticShader] = None
 
 @dataclass
 class ObjectConfig:
-    hash: str = None
     idx: int
     name: str
     obj_path: str
     pose_path: str
     static: bool
+    hash: str = None
     stochastic_variation: bool = False
     proxy_type: Union[bool, int] = False # 0 = octahedron, 1 = icosahedron for < blender.proxy_size_threshold, 2,3,4 for low,mid,hi manual selection and icosahedron subdivision
     ground: bool = False
