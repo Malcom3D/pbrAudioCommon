@@ -36,6 +36,7 @@ class SystemConfig:
     subframes: int = 1 # video subframes
     file_format: str = 'RAW'
     cache_path: str = "./pbrAudioCache/"
+    modal_path: str = "./pbrAudioCache/modal_lib"
     total_frames: int = None
     start_frame: int = None
     current_frame: int = None # used by per-sample renderer like blender "render animation"
