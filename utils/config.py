@@ -193,6 +193,7 @@ class SynthPostProcessConfig:
 
 @dataclass
 class AcousticDomainConfig:
+    hash: str = None
     idx: int = 0
     name: str = "acoustic_domain"
     type: str = 'world'
@@ -201,6 +202,7 @@ class AcousticDomainConfig:
 
 @dataclass
 class SourceConfig:
+    hash: str = None
     idx: int
     name: str
     type: str  # "spherical", "planar"
@@ -216,6 +218,7 @@ class SourceConfig:
 
 @dataclass
 class OutputConfig:
+    hash: str = None
     idx: int
     name: str
     type: str  # "AMBI", "MONO"
@@ -232,6 +235,7 @@ class OutputConfig:
 
 @dataclass
 class ParticlesConfig:
+    hash: str = None
     idx: int
     name: str
     obj_path: str
@@ -241,6 +245,7 @@ class ParticlesConfig:
 
 @dataclass
 class ObjectConfig:
+    hash: str = None
     idx: int
     name: str
     obj_path: str
