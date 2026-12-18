@@ -196,7 +196,7 @@ class Approx2Faust:
 
         return voxel_grid
 
-    def to_faust_lib(self, modal_params: Dict[str, Any], output_name: str, min_freq: float, max_freq: float, t60_scale: float = 1) -> str:
+    def to_faust_lib(self, obj_name: str, modal_params: Dict[str, Any], output_name: str, min_freq: float, max_freq: float, t60_scale: float = 1) -> str:
         """
         Generate and save Faust .lib file content for modal synthesis
         
@@ -277,7 +277,7 @@ class Approx2Faust:
         poisson_ratio = material['poisson_ratio']
         density = material['density']
 
-        header = f"Voxel approximated mesh modal model for {output_name}"
+        header = f"Voxel approximated mesh modal model for {obj_name}"
         generator = self.__class__.__name__
 
         return _generate_lib(header=header, generator=generator, output_name=output_name, n_modes=n_modes, n_vertices=n_vertices, min_freq=min_freq, max_freq=max_freq, freq_str=freq_str, t60_str=t60_str, gain_waveform=gain_waveform, young_modulus=young_modulus, poisson_ratio=poisson_ratio, density=density)

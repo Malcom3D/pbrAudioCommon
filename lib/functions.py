@@ -385,12 +385,14 @@ def _parse_lib(lib_content: str):
     }
 
 
-def _generate_physical_lib(vertices: np.ndarray, faces: np.ndarray, obj_file: str, young_modulus: float, poisson_ratio: float, density: float, damping: float, minmode: float, maxmode: float, expos: List[int], output_name: str, n_modes: int) -> str:
+def _generate_physical_lib(obj_name: str, vertices: np.ndarray, faces: np.ndarray, obj_file: str, young_modulus: float, poisson_ratio: float, density: float, damping: float, minmode: float, maxmode: float, expos: List[int], output_name: str, n_modes: int) -> str:
     """
     Generate a physically-plausible modal model using rules of thumb and analytical approximations for simple geometries.
 
     Parameters: 
     -----------
+    obj_name: str
+        Name of mesh
     output_name : str
         Name for the Faust output
     min_freq : float
@@ -589,19 +591,21 @@ def _generate_physical_lib(vertices: np.ndarray, faces: np.ndarray, obj_file: st
     # Format T60 string
     t60_str = str(tuple([float(t60s[idx]) for idx in range(n_modes)])).replace(' ','').replace('(','').replace(')','')
 
-    header = f"Analytic approximated modal model fallback for {output_name}"
+    header = f"Analytic approximated modal model fallback for {obj_name}"
 
     generator = "_generate_physical_lib"
 
     return _generate_lib(header=header, generator=generator, output_name=output_name, n_modes=n_modes, n_vertices=len(expos), t60_str=t60_str, gain_waveform=gain_waveform, freq_str=freq_str, min_freq=minmode, max_freq=maxmode, young_modulus=young_modulus, poisson_ratio=poisson_ratio, density=density, damping=damping)
 
 
-def _generate_stochastic_lib(output_name: str, min_freq: float, max_freq: float, n_expos: int = None, n_modes: int = None, young_modulus: float = None, poisson_ratio: float = None, density: float = None, damping: float = None) -> str:
+def _generate_stochastic_lib(obj_name: str, output_name: str, min_freq: float, max_freq: float, n_expos: int = None, n_modes: int = None, young_modulus: float = None, poisson_ratio: float = None, density: float = None, damping: float = None) -> str:
     """
     Generate stochastic Faust lib when other method do not found modes
     
     Parameters: 
     -----------
+    obj_name: str
+        Name of mesh
     output_name : str
         Name for the Faust output
     min_freq : float
@@ -633,7 +637,7 @@ def _generate_stochastic_lib(output_name: str, min_freq: float, max_freq: float,
 
     t60_str = str(tuple([float(np.linalg.norm(np.random.dirichlet(alpha=(density, min_freq, max_freq), size=20), axis=1)[idx]) for idx in range(n_modes)])).replace(' ','').replace('(','').replace(')','')
 
-    header = f"Stochastic modal model fallback for {output_name}"
+    header = f"Stochastic modal model fallback for {obj_name}"
 
     generator = "_generate_stochastic_lib"
   
