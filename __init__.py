@@ -29,6 +29,9 @@ np.set_printoptions(precision=decimals, floatmode='fixed', threshold=np.inf)
 from .core.entity_manager import EntityManager
 from .utils.config import Config, SystemConfig, AcousticDomainConfig, SourceConfig, OutputConfig, ObjectConfig
 
+from .sts.shared_text_storage import SharedTextStorage, TextPayload, get_shared_text_storage
+from .sts.shared_text_storage_reader import SharedTextStorageReader
+
 from .lib.acoustic_shader import AcousticCoefficients, AcousticProperties, AcousticShader
 
 from .lib.klepto_entity_store import KleptoEntityStore
@@ -120,4 +123,8 @@ __all__ = [
     '_compute_face_normals',
     '_adjust_for_fracture_shard',
     '_count_deep',
+    'SharedTextStorage',
+    'SharedTextStorageReader',
+    'get_shared_text_storage',
+    'TextPayload',
 ]
