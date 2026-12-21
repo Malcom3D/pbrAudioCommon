@@ -16,30 +16,15 @@
 # along with pbrAudio.  If not, see <https://www.gnu.org/licenses/>.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import hashlib
-import json
 import os
-import sys
+import json
 import threading
 import time
-import weakref
-from collections import OrderedDict
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
-from .sts_common import *
-#from .sts_common import _DEFAULT_CHUNK_SIZE, _DEFAULT_LRU_BYTES, _DEFAULT_MAX_PAYLOAD_BYTES
-#from .sts_common import _ChunkStore, _ManifestEntry, _Manifest, _PayloadLRU, _deduplicate_strings, _canonicalise_payload
-
-def get_shared_text_storage(root: Union[str, Path, None] = None, **kwargs) -> SharedTextStorage:
-    """Convenience accessor for the singleton."""
-    return SharedTextStorage(root, **kwargs)
-
-def _resolve_root(cache_path: Union[str, Path, None]) -> Path:
-    if cache_path is None:
-        cache_path = os.environ.get("PBRAUDIO_CACHE_PATH", "./pbrAudioCache/")
-    return Path(cache_path) / "shared_text_storage"
+from . import sts_constants
+from .sts_common import _ChunkStore, _ManifestEntry, _Manifest, _PayloadLRU, _deduplicate_strings, _canonicalise_payload
 
 # A tiny type alias documenting the payload shape.
 TextPayload = Dict[Union[str, int], List[Union[str, int, float, bool, None]]]
@@ -77,9 +62,9 @@ class SharedTextStorage:
         self,
         root: Union[str, Path, None] = None,
         *,
-        chunk_size: int = _DEFAULT_CHUNK_SIZE,
-        lru_bytes: int = _DEFAULT_LRU_BYTES,
-        max_payload_bytes: int = _DEFAULT_MAX_PAYLOAD_BYTES,
+        chunk_size: int = sts_constants._DEFAULT_CHUNK_SIZE,
+        lru_bytes: int = sts_constants._DEFAULT_LRU_BYTES,
+        max_payload_bytes: int = sts_constants._DEFAULT_MAX_PAYLOAD_BYTES,
     ):
         if self._initialised:
             return
@@ -172,7 +157,7 @@ class SharedTextStorage:
         self._bump("writes")
         return new_bytes
 
-    def read(self, group_hash: str, subgroup: str) -> Optional[_PAYLOAD]:
+    def read(self, group_hash: str, subgroup: str) -> Optional[sts_constants._PAYLOAD]:
         """Return the decoded payload, or None if not present."""
         if not group_hash or not subgroup:
             return None
@@ -276,3 +261,12 @@ class SharedTextStorage:
     @classmethod
     def instance(cls, root: Union[str, Path, None] = None, **kwargs) -> "SharedTextStorage":
         return cls(root, **kwargs)
+
+def get_shared_text_storage(root: Union[str, Path, None] = None, **kwargs) -> SharedTextStorage:
+    """Convenience accessor for the singleton."""
+    return SharedTextStorage(root, **kwargs)
+
+def _resolve_root(cache_path: Union[str, Path, None]) -> Path:
+    if cache_path is None:
+        cache_path = os.environ.get("PBRAUDIO_CACHE_PATH", "./pbrAudioCache/")
+    return Path(cache_path) / "SharedTextStorage"

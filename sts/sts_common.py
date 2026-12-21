@@ -16,18 +16,17 @@
 # along with pbrAudio.  If not, see <https://www.gnu.org/licenses/>.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
+import sys
+import json
+import hashlib
+import threading
+from collections import OrderedDict
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
-# Tunables
-_DEFAULT_CHUNK_SIZE = 1 << 20          # 1 MiB content-addressed chunks
-_DEFAULT_LRU_BYTES = 256 << 20          # 256 MiB decoded-dict LRU
-_DEFAULT_MAX_PAYLOAD_BYTES = 1 << 30    # 1 GiB hard cap per subgroup write
-_INTERN_MAX_LEN = 80                    # only intern short strings (same as your snippet)
-
-_KEY = Union[str, int]
-_VALUE = Union[str, int, float, bool, None]
-_PAYLOAD = Dict[_KEY, List[_VALUE]]
+from . import sts_constants
 
 def _deduplicate_keys(items: Iterable[Tuple[Any, Any]]) -> Dict[Any, Any]:
     return dict((sys.intern(str(k)) if isinstance(k, str) else k, v) for k, v in items)
@@ -42,16 +41,16 @@ def _deduplicate_strings(items: Iterable[Tuple[Any, Any]]) -> Dict[Any, Any]:
             kk = k
         if isinstance(v, list):
             out[kk] = [
-                sys.intern(s) if isinstance(s, str) and len(s) < _INTERN_MAX_LEN else s
+                sys.intern(s) if isinstance(s, str) and len(s) < sts_constants._INTERN_MAX_LEN else s
                 for s in v
             ]
         elif isinstance(v, str):
-            out[kk] = sys.intern(v) if len(v) < _INTERN_MAX_LEN else v
+            out[kk] = sys.intern(v) if len(v) < sts_constants._INTERN_MAX_LEN else v
         else:
             out[kk] = v
     return out
     
-def _estimate_payload_bytes(payload: _PAYLOAD) -> int:
+def _estimate_payload_bytes(payload: sts_constants._PAYLOAD) -> int:
     """Cheap approximation; good enough for LRU accounting."""
     total = 0
     for k, v in payload.items():
@@ -63,7 +62,7 @@ def _estimate_payload_bytes(payload: _PAYLOAD) -> int:
                 total += 16
     return total
         
-def _canonicalise_payload(payload: Dict[Any, Any]) -> _PAYLOAD:
+def _canonicalise_payload(payload: Dict[Any, Any]) -> sts_constants._PAYLOAD:
     """Validate + normalise a user payload into the canonical form."""
     if not isinstance(payload, dict):
         raise TypeError(f"payload must be dict, got {type(payload).__name__}")
@@ -77,7 +76,7 @@ def _canonicalise_payload(payload: Dict[Any, Any]) -> _PAYLOAD:
         clean: List[_VALUE] = []
         for item in v:
             if isinstance(item, str):
-                clean.append(sys.intern(item) if len(item) < _INTERN_MAX_LEN else item)
+                clean.append(sys.intern(item) if len(item) < sts_constants._INTERN_MAX_LEN else item)
             elif isinstance(item, (int, float, bool)) or item is None:
                 clean.append(item)
             else:
@@ -92,7 +91,7 @@ def _canonicalise_payload(payload: Dict[Any, Any]) -> _PAYLOAD:
 class _ChunkStore:
     """Content-addressed chunk store. Write-once, read-many."""
 
-    def __init__(self, root: Path, chunk_size: int = _DEFAULT_CHUNK_SIZE):
+    def __init__(self, root: Path, chunk_size: int = sts_constants._DEFAULT_CHUNK_SIZE):
         self.root = root / "chunks"
         self.root.mkdir(parents=True, exist_ok=True)
         self.chunk_size = chunk_size
@@ -241,10 +240,10 @@ class _PayloadLRU:
     def __init__(self, max_bytes: int):
         self.max_bytes = max_bytes
         self._lock = threading.RLock()
-        self._items: "OrderedDict[Tuple[str, str], Tuple[_PAYLOAD, int]]" = OrderedDict()
+        self._items: "OrderedDict[Tuple[str, str], Tuple[sts_constants._PAYLOAD, int]]" = OrderedDict()
         self._bytes = 0
 
-    def get(self, key: Tuple[str, str]) -> Optional[_PAYLOAD]:
+    def get(self, key: Tuple[str, str]) -> Optional[sts_constants._PAYLOAD]:
         with self._lock:
             hit = self._items.get(key)
             if hit is None:
@@ -252,7 +251,7 @@ class _PayloadLRU:
             self._items.move_to_end(key)
             return hit[0] 
 
-    def put(self, key: Tuple[str, str], payload: _PAYLOAD) -> None:
+    def put(self, key: Tuple[str, str], payload: sts_constants._PAYLOAD) -> None:
         size = _estimate_payload_bytes(payload)
         with self._lock:
             old = self._items.pop(key, None)

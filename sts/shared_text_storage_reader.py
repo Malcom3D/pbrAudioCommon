@@ -16,18 +16,11 @@
 # along with pbrAudio.  If not, see <https://www.gnu.org/licenses/>.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import hashlib
 import json
-import os
-import sys
-import threading
-import time
-import weakref
-from collections import OrderedDict
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
+from . import sts_constants
 from .sts_common import _ChunkStore, _deduplicate_strings, _canonicalise_payload
 
 class SharedTextStorageReader:
@@ -50,7 +43,7 @@ class SharedTextStorageReader:
     def _group_dir(self, group_hash: str) -> Path:
         return self.root / "groups" / group_hash[:2] / group_hash
 
-    def read(self, group_hash: str, subgroup: str) -> Optional[_PAYLOAD]:
+    def read(self, group_hash: str, subgroup: str) -> Optional[sts_constants._PAYLOAD]:
         manifest_path = self._group_dir(group_hash) / "manifest.json"
         if not manifest_path.exists():
             return None
