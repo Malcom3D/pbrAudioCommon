@@ -379,7 +379,7 @@ class Config:
         klepto_storage = storage.get('klepto_storage', {})
         shared_storage = storage.get('shared_storage', {})
 #        self.storage = StorageConfig(**{k: v for k, v in  audio_storage.items() if k != 'klepto_storage'},
-        self.storage = {
+        self.storage = StorageConfig(
             audio_storage=self._create_audio_storage(audio_storage) if audio_storage else None,
             klepto_storage=self._create_klepto_storage(klepto_storage) if klepto_storage else None,
             shared_storage=self._create_shared_storage(shared_storage) if shared_storage else None
@@ -516,8 +516,8 @@ class Config:
             phases=np.array(response_data.get('phases', [])) if 'phases' in response_data else None
         )
 
-    def _create_audio_storage(self, audio_storage: Dict[str, Any]) -> AudioStoreConfig:
-        return AudioStoreConfig(
+    def _create_audio_storage(self, audio_storage: Dict[str, Any]) -> AudioStorageConfig:
+        return AudioStorageConfig(
             backend=audio_storage.get('backend', 'blosc2'),
             root_path=audio_storage.get('root_path', 'AudioStorage'),
             blosc2_codec=audio_storage.get('blosc2_codec', 'LZ4'),
@@ -543,8 +543,8 @@ class Config:
             bz2_compresslevel=klepto_storage.get('bz2_compresslevel', 5),
         )
 
-    def _create_shared_storage(self, shared_storage: Dict[str, Any]) -> SharedStoreConfig:
-        return SharedStoreConfig(
+    def _create_shared_storage(self, shared_storage: Dict[str, Any]) -> SharedStorageConfig:
+        return SharedStorageConfig(
             shared_path=shared_storage.get('shared_path', 'SharedStorage'),
         )
 
