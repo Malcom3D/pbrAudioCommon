@@ -58,14 +58,8 @@ class SharedTextStorage:
                 cls._instance = inst
         return cls._instance
 
-    def __init__(
-        self,
-        root: Union[str, Path, None] = None,
-        *,
-        chunk_size: int = sts_constants._DEFAULT_CHUNK_SIZE,
-        lru_bytes: int = sts_constants._DEFAULT_LRU_BYTES,
-        max_payload_bytes: int = sts_constants._DEFAULT_MAX_PAYLOAD_BYTES,
-    ):
+    def __init__(self, root: Union[str, Path, None] = None, *, chunk_size: int = sts_constants._DEFAULT_CHUNK_SIZE, lru_bytes: int = sts_constants._DEFAULT_LRU_BYTES, max_payload_bytes: int = sts_constants._DEFAULT_MAX_PAYLOAD_BYTES):
+
         if self._initialised:
             return
         self.root = _resolve_root(root)
@@ -269,4 +263,4 @@ def get_shared_text_storage(root: Union[str, Path, None] = None, **kwargs) -> Sh
 def _resolve_root(cache_path: Union[str, Path, None]) -> Path:
     if cache_path is None:
         cache_path = os.environ.get("PBRAUDIO_CACHE_PATH", "./pbrAudioCache/")
-    return Path(cache_path) / "SharedTextStorage"
+    return Path(cache_path)
