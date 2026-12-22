@@ -120,7 +120,7 @@ class ScoreEvent:
 
     def get_event_at_sample(self, sample_idx: int):
         """Get all events at a specific sample index."""
-        if sample_idx > self.stop_sample:
+        if sample_idx > self.stop_sample or sample_idx < self.start_sample:
             return 0, np.array([]), np.array([]), 0, self.coll_obj, 0
         _idx = sample_idx - self.start_sample
         vertex_ids = np.array([]) if _idx >= self.vertex_ids.shape[0] else self.vertex_ids[_idx][np.where(self.vertex_ids[_idx] != -1)[0]].tolist()

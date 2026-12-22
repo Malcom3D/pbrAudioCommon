@@ -73,9 +73,9 @@ class SystemConfig:
 
 @dataclass
 class KleptoEntityStoreConfig:
-    """Tuning knobs for KleptoEntityStore."""
+    """Tuning knobs for Klepto-based EntityStore."""
     # Root directory for the persistent store.
-    root_path: str = "entity_store" 
+    root_path: str = "EntityStore" 
     # klepto archive type: 'file' (one pickle per key) or 'dir' (dir per key).
     # 'file' is faster for many small objects; 'dir' for a few very large ones.
     archive_kind: str = "file"
@@ -99,10 +99,15 @@ class KleptoEntityStoreConfig:
     bz2_compresslevel: int = 5        # 1 (fast) .. 9 (best)
 
 @dataclass
-class StorageConfig:
+class SharedStorageConfig:
+    """Configuration for the pbrAudioCommon Shared Text Storage."""
+    shared_path: str = "./pbrAudioCache/SharedStorage"
+
+@dataclass
+class AudioStorageConfig:
     """Configuration for the pbrAudioStorage module."""
     backend: str = "blosc2"  # "blosc2" or "zarr"
-    root_path: str = "./pbrAudioCache/storage"
+    root_path: str = "./pbrAudioCache/AudioStorage"
     # Blosc2 specific
     blosc2_codec: str = "LZ4"
     blosc2_clevel: int = 1
@@ -113,7 +118,12 @@ class StorageConfig:
     zarr_store_kwargs: Dict[str, Any] = field(default_factory=dict)
     # Processing
     chunk_size_samples: int = 1 << 16  # 65536 samples per chunk
+
+@dataclass
+class StorageConfig:
+    audio_storage: AudioStorageConfig = None
     klepto_storage: KleptoEntityStoreConfig = None
+    shared_storage: SharedStorageConfig = None
 
 @dataclass
 class TrajectoryPostProcessConfig:
@@ -363,11 +373,16 @@ class Config:
         self.audio_recorder = AudioRecorderConfig(**self.data.get('audio_recorder', {}))
         self.ambisonic_render = AmbisonicRenderConfig(**self.data.get('ambisonic_render', {}))
 
-        # Handle blosc2 audio storage with nested klepto EntityStorage
-        audio_storage = self.data.get('storage', {})
-        klepto_storage = audio_storage.get('klepto_storage', {})
-        self.storage = StorageConfig(**{k: v for k, v in  audio_storage.items() if k != 'klepto_storage'},
-            klepto_storage=self._create_klepto_storage(klepto_storage) if klepto_storage else None
+        # Handle storages with nested blosc2 AudioStorage, Klepto-based EntityStorage and SharedTextStorage
+        storage = self.data.get('storage', {})
+        audio_storage = storage.get('audio_storage', {})
+        klepto_storage = storage.get('klepto_storage', {})
+        shared_storage = storage.get('shared_storage', {})
+#        self.storage = StorageConfig(**{k: v for k, v in  audio_storage.items() if k != 'klepto_storage'},
+        self.storage = {
+            audio_storage=self._create_audio_storage(audio_storage) if audio_storage else None,
+            klepto_storage=self._create_klepto_storage(klepto_storage) if klepto_storage else None,
+            shared_storage=self._create_shared_storage(shared_storage) if shared_storage else None
         )
 
         # Handle acoustic domain with nested acoustic_shader
@@ -501,9 +516,22 @@ class Config:
             phases=np.array(response_data.get('phases', [])) if 'phases' in response_data else None
         )
 
+    def _create_audio_storage(self, audio_storage: Dict[str, Any]) -> AudioStoreConfig:
+        return AudioStoreConfig(
+            backend=audio_storage.get('backend', 'blosc2'),
+            root_path=audio_storage.get('root_path', 'AudioStorage'),
+            blosc2_codec=audio_storage.get('blosc2_codec', 'LZ4'),
+            blosc2_clevel=audio_storage.get('blosc2_clevel', 1),
+            blosc2_filters=audio_storage.get('blosc2_filters', ["NOFILTER"]),
+            blosc2_cparams_threads=audio_storage.get('blosc2_cparams_threads', 8),
+            blosc2_dparams_threads=audio_storage.get('blosc2_dparams_threads', 16),
+            zarr_store_kwargs=audio_storage.get('zarr_store_kwargs', {}),
+            chunk_size_samples=audio_storage.get('chunk_size_samples', 65536)
+        )
+
     def _create_klepto_storage(self, klepto_storage: Dict[str, Any]) -> KleptoEntityStoreConfig:
         return KleptoEntityStoreConfig(
-            root_path=klepto_storage.get('root_path', 'storage'),
+            root_path=klepto_storage.get('root_path', 'EntityStore'),
             archive_kind=klepto_storage.get('archive_kind', 'file'),
             cached=klepto_storage.get('cached', False),
             compress=klepto_storage.get('compress', False),
@@ -514,3 +542,9 @@ class Config:
             bz2_min_bytes=klepto_storage.get('bz2_min_bytes', 1 << 24),
             bz2_compresslevel=klepto_storage.get('bz2_compresslevel', 5),
         )
+
+    def _create_shared_storage(self, shared_storage: Dict[str, Any]) -> SharedStoreConfig:
+        return SharedStoreConfig(
+            shared_path=shared_storage.get('shared_path', 'SharedStorage'),
+        )
+
