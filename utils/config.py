@@ -401,10 +401,11 @@ class Config:
         for s in self.data.get('sources', []):
             acoustic_shader_data = s.get('acoustic_shader', {})
             spatial_freq_response_data = s.get('spatial_freq_response', {})
+            calibration_data = s.get('calibration', {})
             source_config = SourceConfig(
                 **{k: v for k, v in s.items() if k not in ['acoustic_shader', 'spatial_freq_response', 'calibration']},
                 acoustic_shader=self._create_acoustic_shader(acoustic_shader_data) if acoustic_shader_data else None,
-                spatial_freq_response=self._create_spatial_freq_response(spatial_freq_response_data) if spatial_freq_response_data else None
+                spatial_freq_response=self._create_spatial_freq_response(spatial_freq_response_data) if spatial_freq_response_data else None,
                 calibration=self._create_spatial_freq_response(calibration_data) if calibration_data else None
             )
             self.sources.append(source_config)
@@ -412,6 +413,7 @@ class Config:
         # Handle outputs with nested spatial_freq_response and calibration
         self.outputs = []
         for o in self.data.get('outputs', []):
+            acoustic_shader_data = o.get('acoustic_shader', {})
             spatial_freq_response_data = o.get('spatial_freq_response', {})
             calibration_data = o.get('calibration', {})
             output_config = OutputConfig(
