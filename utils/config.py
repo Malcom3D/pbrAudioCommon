@@ -224,6 +224,8 @@ class SourceConfig:
     pose_path: str = None
     spatial_freq_response: Optional[SpatialFrequencyResponse] = None
     spatial_freq_response_file: Optional[str] = None
+    calibration: Optional[SpatialFrequencyResponse] = None
+    calibration_file: Optional[str] = None
     acoustic_shader: Optional[AcousticShader] = None
 
 @dataclass
@@ -242,6 +244,7 @@ class OutputConfig:
     spatial_freq_response_file: Optional[str] = None
     calibration: Optional[SpatialFrequencyResponse] = None
     calibration_file: Optional[str] = None
+    acoustic_shader: Optional[AcousticShader] = None
 
 @dataclass
 class ParticlesConfig:
@@ -399,9 +402,10 @@ class Config:
             acoustic_shader_data = s.get('acoustic_shader', {})
             spatial_freq_response_data = s.get('spatial_freq_response', {})
             source_config = SourceConfig(
-                **{k: v for k, v in s.items() if k not in ['acoustic_shader', 'spatial_freq_response']},
+                **{k: v for k, v in s.items() if k not in ['acoustic_shader', 'spatial_freq_response', 'calibration']},
                 acoustic_shader=self._create_acoustic_shader(acoustic_shader_data) if acoustic_shader_data else None,
                 spatial_freq_response=self._create_spatial_freq_response(spatial_freq_response_data) if spatial_freq_response_data else None
+                calibration=self._create_spatial_freq_response(calibration_data) if calibration_data else None
             )
             self.sources.append(source_config)
 
@@ -411,7 +415,8 @@ class Config:
             spatial_freq_response_data = o.get('spatial_freq_response', {})
             calibration_data = o.get('calibration', {})
             output_config = OutputConfig(
-                **{k: v for k, v in o.items() if k not in ['spatial_freq_response', 'calibration']},
+                **{k: v for k, v in o.items() if k not in ['acoustic_shader', 'spatial_freq_response', 'calibration']},
+                acoustic_shader=self._create_acoustic_shader(acoustic_shader_data) if acoustic_shader_data else None,
                 spatial_freq_response=self._create_spatial_freq_response(spatial_freq_response_data) if spatial_freq_response_data else None,
                 calibration=self._create_spatial_freq_response(calibration_data) if calibration_data else None
             )
