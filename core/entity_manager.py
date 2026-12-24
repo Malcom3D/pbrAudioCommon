@@ -204,13 +204,8 @@ class EntityManager:
 
         with self._locks[coll]:
             container = getattr(self, f"_{coll}")
-            if idx is not None:
-                container.pop(idx, None)
-                self._hot.pop((coll, idx), None)
-            else:
-                for idx in container.keys():
-                    container.pop(idx, None)
-                    self._hot.pop((coll, idx), None)
+            container.pop(idx, None)
+            self._hot.pop((coll, idx), None)
 
         self._store.delete(coll, idx)
 
