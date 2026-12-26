@@ -28,7 +28,7 @@ from ..lib.klepto_entity_store import KleptoEntityStore
 from ..lib.debug_utils import debug_print, set_debug, set_debug_prefix
 
 # Collections that should be fully hydrated at init-time, and always kept hot.
-_EAGER_COLLECTIONS = frozenset({})
+_EAGER_COLLECTIONS = frozenset({"dispersion_patterns"})
 
 # Singletons always kept in _singleton dict (not persisted together).
 _EAGER_SINGLETONS = frozenset({})
@@ -54,6 +54,7 @@ class EntityManager:
         self._sources: Dict[int, Any] = {}
         self._objects: Dict[int, Any] = {}
         self._outputs: Dict[int, Any] = {}
+        self._dispersion_patterns: Dict[int, Any] = {}
         self._output_datas: Dict[int, Any] = {}
         self._wave_propagators: Dict[int, Any] = {}
         self._layer_managers: Dict[int, Any] = {}
@@ -71,8 +72,8 @@ class EntityManager:
         self._locks: Dict[str, threading.RLock] = {
             coll: threading.RLock() for coll in (
                 "sources", "objects", "outputs", "output_datas",
-                "wave_propagators", "trajectories", "collisions",
-                "forces", "modal_vertices", "score_tracks",
+                "dispersion_patterns", "wave_propagators", "trajectories",
+                "collisions", "forces", "modal_vertices", "score_tracks",
                 "fracture_events", "rigidbody_synth", "resonance_synth",
             )
         }
@@ -94,6 +95,7 @@ class EntityManager:
             "sources": ["ParticlesSource", "FractureSource", "ObjectSource", "EnvironmentSource", "SphericalSource", "PlanarSource"],
             "objects": ["AcousticObject", "SurfaceVoxelObject"],
             "outputs": ["AmbisonicOutput", "OmnidirectionalOutput", "Figure8Output", "CardioidOutput", "HypercardioidOutput"],
+            "dispersion_patterns": ["ObjectDispersionPattern"],
             "wave_propagators": "WavePropagator",
             "output_datas": "OutputData",
             "trajectories": ["ParticlesTrajectoryData", "TrajectoryData", "tmpTrajectoryData"],
@@ -216,9 +218,9 @@ class EntityManager:
         if entity is None:
             return (
                 self._singleton, self._sources, self._objects, self._outputs,
-                self._wave_propagators, self._output_datas, self._trajectories,
-                self._collisions, self._forces, self._modal_vertices,
-                self._score_tracks, self._fracture_events,
+                self._dispersion_patterns, self._wave_propagators, self._output_datas,
+                self._trajectories, self._collisions, self._forces,
+                self._modal_vertices, self._score_tracks, self._fracture_events,
                 self._rigidbody_synth, self._resonance_synth,
             )
 

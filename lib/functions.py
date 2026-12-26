@@ -1015,3 +1015,30 @@ def _count_deep(items: List[Any]) -> int:
         else:
             total += 1
     return total
+
+def _world_to_local(verts_world: np.ndarray, center: np.ndarray, euler_xyz: np.ndarray) -> np.ndarray:
+    """
+    Convert mesh vertices from world coordinates to local coordinates.
+
+    Parameters
+    ----------
+    verts_world : (N, 3) array of vertices in world space
+    center      : (1, 3) or (3,) array, mesh center in world space
+    euler_xyz   : (1, 3) or (3,) array, XYZ Euler angles (in radians)
+
+    Returns
+    -------
+    verts_local : (N, 3) array of vertices in local space
+    """
+    verts_world = np.asarray(verts_world, dtype=np.float64)
+    center = np.asarray(center, dtype=np.float64).reshape(3)
+    euler_xyz = np.asarray(euler_xyz, dtype=np.float64).reshape(3)
+
+    # Build rotation matrix from XYZ Euler angles.
+    # NOTE: trimesh uses the convention R = Rx @ Ry @ Rz (intrinsic XYZ)
+    R = trimesh.transformations.euler_matrix(*euler_xyz, axes='sxyz')[:3, :3]
+
+    # Invert: local = R.T @ (world - center)
+    verts_local = (verts_world - center) @ R  # equivalent to (R.T @ (v-c).T).T
+
+    return verts_local
