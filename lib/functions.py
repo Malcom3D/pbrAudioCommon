@@ -1042,3 +1042,313 @@ def _world_to_local(verts_world: np.ndarray, center: np.ndarray, euler_xyz: np.n
     verts_local = (verts_world - center) @ R  # equivalent to (R.T @ (v-c).T).T
 
     return verts_local
+
+def _points_in_mesh(points, vertices, faces, chunk_size=1024, tol=0.5):
+    """
+    Test if points (N,3) are inside a triangle mesh defined by
+    vertices (V,3) and faces (F,3), using the generalized winding number
+    (solid angle sum). No ray casting.
+
+    Parameters
+    ----------
+    points : (N,3) float array
+    vertices : (V,3) float array
+    faces : (F,3) int array (indices into vertices)
+    chunk_size : int, process points in chunks to limit memory
+    tol : float, threshold for inside/outside (0.5 = standard; values near 0/1)
+
+    Returns
+    -------
+    inside : (N,) bool array
+    """
+    points = np.asarray(points, dtype=np.float64)
+    vertices = np.asarray(vertices, dtype=np.float64)
+    faces = np.asarray(faces, dtype=np.int64)
+
+    # Triangle vertices: (F, 3)
+    A = vertices[faces[:, 0]]
+    B = vertices[faces[:, 1]]
+    C = vertices[faces[:, 2]]
+
+    N = points.shape[0]
+    inside = np.zeros(N, dtype=bool)
+
+    for start in range(0, N, chunk_size):
+        P = points[start:start + chunk_size]          # (K,3)
+        K = P.shape[0]
+
+        # Vectors from each point to each triangle vertex: (K,F,3)
+        a = A[None, :, :] - P[:, None, :]
+        b = B[None, :, :] - P[:, None, :]
+        c = C[None, :, :] - P[:, None, :]
+
+        la = np.linalg.norm(a, axis=-1)
+        lb = np.linalg.norm(b, axis=-1)
+        lc = np.linalg.norm(c, axis=-1)
+
+        # Numerator: a . (b x c)
+        num = np.einsum('kfi,kfi->kf', a, np.cross(b, c))
+
+        # Denominator: la*lb*lc + (a.b)*lc + (b.c)*la + (c.a)*lb
+        ab = np.einsum('kfi,kfi->kf', a, b)
+        bc = np.einsum('kfi,kfi->kf', b, c)
+        ca = np.einsum('kfi,kfi->kf', c, a)
+        den = la * lb * lc + ab * lc + bc * la + ca * lb
+
+        # Solid angle of each triangle as seen from P: 2*atan2(num, den)
+        omega = 2.0 * np.arctan2(num, den)            # (K,F)
+
+        # Winding number = sum(omega) / (4*pi)
+        w = omega.sum(axis=1) / (4.0 * np.pi)
+        inside[start:start + K] = np.abs(w) > tol
+
+    return inside
+
+def _closest_point_on_triangle(p, a, b, c):
+    """
+    Vectorised closest-point-on-triangle (Ericson, Real-Time Collision Detection).
+    p, a, b, c : (..., 3)
+    Returns closest point (..., 3).
+    """
+    ab = b - a
+    ac = c - a
+    ap = p - a
+
+    d1 = np.einsum('...i,...i->...', ab, ap)
+    d2 = np.einsum('...i,...i->...', ac, ap)
+
+    bp = p - b
+    d3 = np.einsum('...i,...i->...', ab, bp)
+    d4 = np.einsum('...i,...i->...', ac, bp)
+
+    cp = p - c
+    d5 = np.einsum('...i,...i->...', ab, cp)
+    d6 = np.einsum('...i,...i->...', ac, cp)
+
+    va = d3 * d6 - d5 * d4
+    vb = d5 * d2 - d1 * d6
+    vc = d1 * d4 - d3 * d2
+
+    denom = va + vb + vc
+    # avoid division by zero for degenerate triangles
+    safe = np.where(np.abs(denom) > 1e-30, denom, 1.0)
+    v = vb / safe
+    w = vc / safe
+
+    # region masks
+    out = np.empty(p.shape, dtype=p.dtype)
+
+    # vertex A
+    m = (d1 <= 0) & (d2 <= 0)
+    out[m] = a[m]
+
+    # vertex B
+    m = (d3 >= 0) & (d4 <= d3)
+    out[m] = b[m]
+
+    # vertex C
+    m = (d6 >= 0) & (d5 <= d6)
+    out[m] = c[m]
+
+    # edge AB
+    m = (vc <= 0) & (d1 >= 0) & (d3 <= 0)
+    t = d1 / np.where(np.abs(d1 - d3) > 1e-30, d1 - d3, 1.0)
+    out[m] = (a + t[..., None] * ab)[m]
+
+    # edge AC
+    m = (vb <= 0) & (d2 >= 0) & (d6 <= 0)
+    t = d2 / np.where(np.abs(d2 - d6) > 1e-30, d2 - d6, 1.0)
+    out[m] = (a + t[..., None] * ac)[m]
+
+    # edge BC
+    m = (va <= 0) & ((d4 - d3) >= 0) & ((d5 - d6) >= 0)
+    t = (d4 - d3) / np.where(np.abs((d4 - d3) + (d5 - d6)) > 1e-30,
+                              (d4 - d3) + (d5 - d6), 1.0)
+    out[m] = (b + t[..., None] * (c - b))[m]
+
+    # interior
+    m = ~(d1 <= 0) & ~(d2 <= 0) & ~((d3 >= 0) & (d4 <= d3)) & \
+        ~((d6 >= 0) & (d5 <= d6)) & ~((vc <= 0) & (d1 >= 0) & (d3 <= 0)) & \
+        ~((vb <= 0) & (d2 >= 0) & (d6 <= 0)) & \
+        ~((va <= 0) & ((d4 - d3) >= 0) & ((d5 - d6) >= 0))
+    out[m] = (a + v[..., None] * ab + w[..., None] * ac)[m]
+
+    return out
+
+
+def _point_triangle_distance(p, a, b, c):
+    """Distance from point(s) p to triangle(s) (a,b,c). Broadcasts."""
+    cp = _closest_point_on_triangle(p, a, b, c)
+    return np.linalg.norm(p - cp, axis=-1)
+
+
+def _segment_segment_distance(p1, q1, p2, q2):
+    """
+    Closest distance between segment [p1,q1] and segment [p2,q2].
+    All inputs (..., 3). Returns distances (...).
+    """
+    d1 = q1 - p1
+    d2 = q2 - p2
+    r = p1 - p2
+
+    a = np.einsum('...i,...i->...', d1, d1)
+    e = np.einsum('...i,...i->...', d2, d2)
+    f = np.einsum('...i,...i->...', d2, r)
+
+    eps = 1e-30
+    c = np.einsum('...i,...i->...', d1, r)
+    b = np.einsum('...i,...i->...', d1, d2)
+    denom = a * e - b * b
+
+    # s along [p1,q1]
+    s = np.where(denom > eps,
+                 np.clip((b * f - c * e) / np.where(denom > eps, denom, 1.0), 0, 1),
+                 0.0)
+    # t along [p2,q2]
+    t = (b * s + f) / np.where(e > eps, e, 1.0)
+    t_clamped = np.clip(t, 0, 1)
+    # recompute s for clamped t
+    s = np.where(t != t_clamped,
+                 np.clip((b * t_clamped - c) / np.where(a > eps, a, 1.0), 0, 1),
+                 s)
+    t = t_clamped
+
+    c1 = p1 + s[..., None] * d1
+    c2 = p2 + t[..., None] * d2
+    return np.linalg.norm(c1 - c2, axis=-1)
+
+
+def _triangle_triangle_distance(A0, A1, A2, B0, B1, B2):
+    """
+    Minimum distance between two triangles. Inputs (...,3). Returns (...).
+    (Uses vertex-to-face and edge-to-edge distances — exact for non-intersecting
+    triangles; intersecting triangles give 0 via edge-edge or vertex-face.)
+    """
+    d = np.full(A0.shape[:-1], np.inf)
+
+    # vertices of A to triangle B
+    for v in (A0, A1, A2):
+        d = np.minimum(d, _point_triangle_distance(v, B0, B1, B2))
+    # vertices of B to triangle A
+    for v in (B0, B1, B2):
+        d = np.minimum(d, _point_triangle_distance(v, A0, A1, A2))
+
+    # edge-edge (9 pairs)
+    ea = [(A0, A1), (A1, A2), (A2, A0)]
+    eb = [(B0, B1), (B1, B2), (B2, B0)]
+    for p1, q1 in ea:
+        for p2, q2 in eb:
+            d = np.minimum(d, _segment_segment_distance(p1, q1, p2, q2))
+
+    return d
+
+
+def _any_triangle_contact(verts_a, faces_a, verts_b, faces_b, tol=1e-6, chunk_size=256):
+    """
+    Return (True, (i, j)) if any triangle i of mesh A lies within `tol`
+    of the surface of any triangle j of mesh B. Early-exits on first hit.
+    Otherwise returns (False, None).
+    """
+    verts_a = np.asarray(verts_a, dtype=np.float64)
+    verts_b = np.asarray(verts_b, dtype=np.float64)
+    faces_a = np.asarray(faces_a, dtype=np.int64)
+    faces_b = np.asarray(faces_b, dtype=np.int64)
+
+    TA = verts_a[faces_a]          # (Fa, 3, 3)
+    TB = verts_b[faces_b]          # (Fb, 3, 3)
+
+    # --- Broad phase: KD-tree over B's vertices -------------------------
+    # A triangle A can only be within tol of B if at least one of its
+    # vertices is within tol + (max edge length of any B triangle) of
+    # some B vertex. Use a generous radius so no candidate is missed.
+    B_verts = TB.reshape(-1, 3)                    # all B vertices
+    tree = cKDTree(B_verts)
+
+    # max diameter of any B triangle -> upper bound on how far a point
+    # touching B can be from a B vertex
+    b_edge = np.stack([TB[:, 1] - TB[:, 0],
+                       TB[:, 2] - TB[:, 1],
+                       TB[:, 0] - TB[:, 2]], axis=1)  # (Fb,3,3)
+    b_diam = np.linalg.norm(b_edge, axis=-1).max()    # scalar
+
+    # For each triangle of A, gather candidate B triangles via each vertex
+    # We iterate in chunks over A to keep memory bounded.
+    Fa = TA.shape[0]
+    for start in range(0, Fa, chunk_size):
+        end = min(start + chunk_size, Fa)
+        A_chunk = TA[start:end]                   # (k, 3, 3)
+        k = A_chunk.shape[0]
+
+        # Build candidate pairs by querying each A vertex
+        cand_pairs = []   # list of (local_a_idx, b_face_idx) arrays
+        for vi in range(3):
+            pts = A_chunk[:, vi, :]               # (k, 3)
+            # radius: tol + b_diam (any B vertex that could touch this point)
+            idxs = tree.query_ball_point(pts, r=tol + b_diam)
+            for local_i, nb in enumerate(idxs):
+                if nb:
+                    b_faces = np.unique(np.asarray(nb) // 3)
+                    cand_pairs.append((local_i, b_faces))
+        if not cand_pairs:
+            continue
+
+        # Deduplicate candidate (a_local, b_face) pairs
+        a_idx = np.concatenate([np.full(len(bf), la)
+                                for la, bf in cand_pairs])
+        b_idx = np.concatenate([bf for _, bf in cand_pairs])
+        pair_code = a_idx.astype(np.int64) * TB.shape[0] + b_idx
+        uniq = np.unique(pair_code)
+        a_idx = (uniq // TB.shape[0]).astype(np.int64)
+        b_idx = (uniq % TB.shape[0]).astype(np.int64)
+
+        # Narrow phase: triangle-triangle distance
+        A0 = A_chunk[a_idx, 0]
+        A1 = A_chunk[a_idx, 1]
+        A2 = A_chunk[a_idx, 2]
+        B0 = TB[b_idx, 0]
+        B1 = TB[b_idx, 1]
+        B2 = TB[b_idx, 2]
+
+        dists = _triangle_triangle_distance(A0, A1, A2, B0, B1, B2)
+
+        hits = np.nonzero(dists <= tol)[0]
+        if hits.size:
+            h = hits[0]
+            return True, (start + int(a_idx[h]), int(b_idx[h]))
+
+    return False, None
+
+def _points_are_coplanar(points, tol=None):
+    points = np.asarray(points, dtype=float)
+
+    if points.ndim != 2 or points.shape[1] != 3 or len(points) == 0:
+        raise ValueError("points must be a non-empty N×3 array")
+
+    return np.linalg.matrix_rank(points - points[0], tol=tol) <= 2
+
+def _remove_coplanar_points(points, atol=1e-10):
+    points = np.asarray(points, dtype=float)
+
+    if points.ndim != 2 or points.shape[1] != 3:
+        raise ValueError("points must have shape (n, 3)")
+    if len(points) < 4:
+        return points.copy()
+
+    kept = []
+
+    for i, point in enumerate(points):
+        others = np.delete(points, i, axis=0)
+        center = others.mean(axis=0)
+
+        # The last right-singular vector is the plane's normal.
+        _, singular_values, vh = np.linalg.svd(others - center)
+        if singular_values[-1] > atol:
+            kept.append(point)
+            continue
+
+        normal = vh[-1]
+        distance = abs(np.dot(point - center, normal))
+        if distance > atol:
+            kept.append(point)
+
+    return np.asarray(kept).reshape(-1, 3)
