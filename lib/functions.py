@@ -1336,4 +1336,4 @@ def _winding_number(mesh_vertices, mesh_faces, point) -> float:
     return np.sum(np.arctan2(num, den)) / (2.0 * np.pi)
 
 def _is_inside_wn(mesh_vertices, mesh_faces, point, thresh=0.5) -> bool:
-    return abs(winding_number(mesh_vertices, mesh_faces, point)) > thresh
+    return abs(_winding_number(mesh_vertices, mesh_faces, point)) > thresh
