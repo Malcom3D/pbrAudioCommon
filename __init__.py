@@ -55,7 +55,7 @@ from .lib.particles_trajectory_data import ParticlesTrajectoryData
 from .lib.particles_interpolator import ParticlesInterpolator
 from .lib.fracture_data import FractureEvent, FractureType, FragmentData
 
-from .lib.functions import _mesh_to_obj, _acoustic_domain_mesh, _load_mesh, _load_pose, _generate_lib, _generate_band_frequencies, _euler_to_rotation_matrix, _parse_lib, _update_status, _cartesian_to_spherical, _trilinear_interpolate, _degrees_to_radians, _compute_rayleigh_damping, _mono_to_bands, _compute_face_normals, _adjust_for_fracture_shard, _generate_stochastic_lib, _generate_physical_lib, _load_particle, _count_deep, _world_to_local, _points_in_mesh, _closest_point_on_triangle, _point_triangle_distance, _segment_segment_distance, _triangle_triangle_distance, _any_triangle_contact
+from .lib.functions import _mesh_to_obj, _acoustic_domain_mesh, _load_mesh, _load_pose, _generate_lib, _generate_band_frequencies, _euler_to_rotation_matrix, _parse_lib, _update_status, _cartesian_to_spherical, _trilinear_interpolate, _degrees_to_radians, _compute_rayleigh_damping, _mono_to_bands, _compute_face_normals, _adjust_for_fracture_shard, _generate_stochastic_lib, _generate_physical_lib, _load_particle, _count_deep, _world_to_local, _points_in_mesh, _closest_point_on_triangle, _point_triangle_distance, _segment_segment_distance, _triangle_triangle_distance, _any_triangle_contact, _winding_number, _is_inside_wn
 
 from .lib.debug_utils import debug_print, set_debug, set_debug_prefix, set_debug_output
 
@@ -130,6 +130,8 @@ __all__ = [
     '_segment_segment_distance',
     '_triangle_triangle_distance',
     '_any_triangle_contact',
+    '_winding_number',
+    "_is_inside_wn",
     'SharedTextStorage',
     'SharedTextStorageReader',
     'get_shared_text_storage',

@@ -1316,3 +1316,24 @@ def _any_triangle_contact(verts_a, faces_a, verts_b, faces_b, tol=1e-6, chunk_si
             return True, (start + int(a_idx[h]), int(b_idx[h]))
 
     return False, None
+
+def _winding_number(mesh_vertices, mesh_faces, point) -> float:
+    """Generalized winding number (solid angle sum). >0.5 => inside."""
+    v = mesh_vertices[mesh_faces]           # (F,3,3)
+    a = v[:, 0] - point
+    b = v[:, 1] - point
+    c = v[:, 2] - point
+
+    la = np.linalg.norm(a, axis=1)
+    lb = np.linalg.norm(b, axis=1)
+    lc = np.linalg.norm(c, axis=1)
+
+    num = np.einsum('ij,ij->i', a, np.cross(b, c))
+    den = (la * lb * lc
+           + np.einsum('ij,ij->i', a, b) * lc
+           + np.einsum('ij,ij->i', b, c) * la
+           + np.einsum('ij,ij->i', c, a) * lb)
+    return np.sum(np.arctan2(num, den)) / (2.0 * np.pi)
+
+def _is_inside_wn(mesh_vertices, mesh_faces, point, thresh=0.5) -> bool:
+    return abs(winding_number(mesh_vertices, mesh_faces, point)) > thresh
