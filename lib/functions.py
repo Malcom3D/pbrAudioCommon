@@ -1242,7 +1242,6 @@ def _triangle_triangle_distance(A0, A1, A2, B0, B1, B2):
 
     return d
 
-
 def _any_triangle_contact(verts_a, faces_a, verts_b, faces_b, tol=1e-6, chunk_size=256):
     """
     Return (True, (i, j)) if any triangle i of mesh A lies within `tol`
@@ -1317,38 +1316,3 @@ def _any_triangle_contact(verts_a, faces_a, verts_b, faces_b, tol=1e-6, chunk_si
             return True, (start + int(a_idx[h]), int(b_idx[h]))
 
     return False, None
-
-def _points_are_coplanar(points, tol=None):
-    points = np.asarray(points, dtype=float)
-
-    if points.ndim != 2 or points.shape[1] != 3 or len(points) == 0:
-        raise ValueError("points must be a non-empty N×3 array")
-
-    return np.linalg.matrix_rank(points - points[0], tol=tol) <= 2
-
-def _remove_coplanar_points(points, atol=1e-10):
-    points = np.asarray(points, dtype=float)
-
-    if points.ndim != 2 or points.shape[1] != 3:
-        raise ValueError("points must have shape (n, 3)")
-    if len(points) < 4:
-        return points.copy()
-
-    kept = []
-
-    for i, point in enumerate(points):
-        others = np.delete(points, i, axis=0)
-        center = others.mean(axis=0)
-
-        # The last right-singular vector is the plane's normal.
-        _, singular_values, vh = np.linalg.svd(others - center)
-        if singular_values[-1] > atol:
-            kept.append(point)
-            continue
-
-        normal = vh[-1]
-        distance = abs(np.dot(point - center, normal))
-        if distance > atol:
-            kept.append(point)
-
-    return np.asarray(kept).reshape(-1, 3)
