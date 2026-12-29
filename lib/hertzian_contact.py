@@ -154,11 +154,10 @@ class HertzianContact:
         
         # Impact duration (τ)
         # From Hertz theory: τ ≈ 2.94 * δ_max / v_impact
+        duration = 0.01  # Default short duration
         if relative_velocity > 0:
             duration = 2.94 * delta_max / relative_velocity
-        else:
-            duration = 0.01  # Default short duration
-        duration = min(duration, 0.05)
+#        duration = min(duration, 0.05) # 50ms max mean impact duration
 
         # Get contact normal
         contact_normal = self._get_contact_normal(trajectory1, trajectory2, sample_idx)
@@ -172,6 +171,9 @@ class HertzianContact:
         # Normalized coupling strength
         # Based on force magnitude, contact area, and material properties
         coupling_strength = self._compute_coupling_strength(config_obj1, config_obj2, F_max, a_max, relative_velocity, is_continuous=False, contact_type=ContactType.IMPACT)
+
+        # Moved for error in force_synth.py, line 647, in _synthesize_rolling: IndexError: index 80000 is out of bounds for axis 0 with size 80000 for coupling_strength[current_idx] = force.get_coupling_strength(current_idx)
+        duration = min(duration, 0.05) # 50ms max mean impact duration
 
         return {
             'effective_radius': R_eff,
