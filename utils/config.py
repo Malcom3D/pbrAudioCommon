@@ -65,6 +65,7 @@ class SystemConfig:
     number_of_rays: int = 16 # Number of rays to be emitted per entity
     direction_seed: int = 1 # Rays random isotropic direction seed
     bands_per_octave: float = 0 # frequency steps per octave
+    enable_outdoor_ir_synth: bool = False
     lowest_frequency: float = 5
     higher_frequency: float = 24000.0 # Nyquist clock/2
     view_ray: bool = False
@@ -359,6 +360,32 @@ class AmbisonicRenderConfig:
     bit_depth: int = 32 # it's needed?
     path: str = "./exports/ambisonic/"
 
+@dataclass
+class OutdoorSynthConfig:
+    """ Outdoor IR synthesis and reconstruction """
+    # ---- ER pattern ----
+    max_er_taps: int = 6
+    min_er_taps: int = 2
+    delay_compression: float = 0.45      # compFac analogue (0..1)
+    dist_alpha: float = 0.65             # 1/r^alpha, outdoor 0.5..1.0
+    amp_fac: float = 1.0
+    refl_loss_db_per_tap: float = 2.5
+    azimuth_jitter: float = 0.35
+    elevation_jitter: float = 0.20
+    # ---- late stochastic envelope ----
+    late_envelope_type: str = "exponential"   # or "power"
+    late_decay_seconds: float = 0.25          # short — outdoor, not a room
+    late_start_after_er_seconds: float = 0.03 # gap between ER and late
+    late_density_taps_per_second: float = 400.0
+    late_gain_db: float = -18.0               # relative to direct
+    late_band_rolloff: float = 0.6            # HF rolloff of the tail (0..1)
+    # ---- acoustic constants ----
+    speed_of_sound: float = 343.0
+    sample_rate: int = 48000
+    max_delay_seconds: float = 0.6
+    # ---- determinism ----
+    seed: int = 0
+
 class Config:
     def __init__(self, config_file: str):
         with open(config_file, 'r') as f:
@@ -375,6 +402,7 @@ class Config:
         self.termination = TerminationConfig(**self.data.get('termination', {}))
         self.audio_recorder = AudioRecorderConfig(**self.data.get('audio_recorder', {}))
         self.ambisonic_render = AmbisonicRenderConfig(**self.data.get('ambisonic_render', {}))
+        self.outdoor_synth_config = OutdoorSynthConfig(**self.data.get('outdoor_synth_config', {}))
 
         # Handle storages with nested blosc2 AudioStorage, Klepto-based EntityStorage and SharedTextStorage
         storage = self.data.get('storage', {})

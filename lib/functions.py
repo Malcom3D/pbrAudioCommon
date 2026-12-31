@@ -792,6 +792,29 @@ def _trilinear_interpolate(field: np.ndarray, position: Tuple[float, float, floa
 
     return value
 
+def _norm(v: np.ndarray, eps: float = 1e-9) -> np.ndarray:
+    n = np.linalg.norm(v)
+    return v / n if n > eps else np.array([0.0, 0.0, 1.0])
+
+
+def _azimuth_elevation(direction: np.ndarray) -> tuple:
+    """Direction (listener->source or source->listener) to az/el in radians.
+    Convention: +Z up, azimuth around Z from +X toward +Y."""
+    d = _norm(direction)
+    az = np.arctan2(d[1], d[0])
+    el = np.arcsin(np.clip(d[2], -1.0, 1.0))
+    return az, el
+
+
+def _dir_from_az_el(az: float, el: float) -> np.ndarray:
+    ce = np.cos(el)
+    return np.array([ce * np.cos(az), ce * np.sin(az), np.sin(el)])
+
+
+def _path_lengths(origins: np.ndarray, hit_points: np.ndarray) -> np.ndarray:
+    """Length of each segment origins[i] -> hit_points[i]."""
+    return np.linalg.norm(hit_points - origins, axis=1)
+
 def _degrees_to_radians(phase_coeffs, input_unit='auto'):
     """
     Verify if phase coefficients are in normalized radians and convert if needed.
