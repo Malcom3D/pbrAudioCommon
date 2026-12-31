@@ -216,7 +216,7 @@ class KleptoEntityStore:
         set_debug_prefix(self.__class__.__name__)
 
         # One klepto archive per entity. Lazily created on first access.
-        self._archives: Dict[str, klepto.archives.file_archive] = {}
+        self._archives: Dict[str, Union[klepto.archives.file_archive, klepto.archives.dir_archive]] = {}
         self._archive_lock: Dict[str, bool] = {}
         self._lock = threading.RLock()
 
@@ -251,7 +251,7 @@ class KleptoEntityStore:
     def _archive_path(self, entity: str) -> str:
         return os.path.join(self.root, entity)
 
-    def _get_archive(self, entity: str) -> klepto.archives.file_archive:
+    def _get_archive(self, entity: str) -> Union[klepto.archives.file_archive, klepto.archives.dir_archive]:
         if entity in self._archives:
             return self._archives[entity]
 
@@ -261,7 +261,7 @@ class KleptoEntityStore:
         # klepto.file_archive writes one pickle per key. `cached=False` means
         # no in-memory mirror: every `__getitem__` reads from disk. This is
         # what we want for a large scene with many small objects.
-        archive_cls = klepto.archives.dir_archive
+        archive_cls = klepto.archives.dir_archive if self.config.archive_kind == 'dir' else klepto.archives.file_archive
         archive = archive_cls(
             path,
             serialized=True,   # pickle values on disk

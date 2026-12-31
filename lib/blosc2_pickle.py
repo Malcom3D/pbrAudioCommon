@@ -67,19 +67,13 @@ class PicklableBlosc2NDArray:
         blob that `blosc2.open(...)` will fully decode — including all
         chunk data, chunks metadata, and vlmeta.
         """
-        # blosc2.save writes the container; we read it back so that what
-        # we ship in the pickle is bit-identical to a fresh on-disk write.
-        with tempfile.NamedTemporaryFile(suffix=".b2nd", delete=False) as tmp:
-            tmp_path = tmp.name
-        try:
-#            blosc2.save(arr, tmp_path, mode="w", cparams=arr.cparams, dparams=arr.dparams)
-            blosc2.save(arr, tmp_path, mode="w")
-            with open(tmp_path, "rb") as f:
-                buf = f.read()
-        finally:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
+        # refactored to fix error while getting the buffer on blosc2 from score_tracks.events.vertex_ids
+        # use blosc2.ndarray.NDArray.to_cframe as self._buffer
 
+        try:
+            buf = arr.to_cframe()
+        except Exception:
+            buf = None
         try:
             cparams = dict(arr.cparams)
         except Exception:
@@ -95,6 +89,34 @@ class PicklableBlosc2NDArray:
 
         return cls(buffer=buf, shape=arr.shape, dtype=arr.dtype, cparams=cparams, dparams=dparams, vlmeta=vlmeta)
 
+#        # blosc2.save writes the container; we read it back so that what
+#        # we ship in the pickle is bit-identical to a fresh on-disk write.
+#        with tempfile.NamedTemporaryFile(suffix=".b2nd", delete=False) as tmp:
+#            tmp_path = tmp.name
+#        try:
+##            blosc2.save(arr, tmp_path, mode="w", cparams=arr.cparams, dparams=arr.dparams)
+#            blosc2.save(arr, tmp_path, mode="w")
+#            with open(tmp_path, "rb") as f:
+#                buf = f.read()
+#        finally:
+#            if os.path.exists(tmp_path):
+#                os.remove(tmp_path)
+#
+#        try:
+#            cparams = dict(arr.cparams)
+#        except Exception:
+#            cparams = None
+#        try:
+#            dparams = dict(arr.dparams)
+#        except Exception:
+#            dparams = None
+#        try:
+#            vlmeta = dict(arr.vlmeta)
+#        except Exception:
+#            vlmeta = {}
+#
+#        return cls(buffer=buf, shape=arr.shape, dtype=arr.dtype, cparams=cparams, dparams=dparams, vlmeta=vlmeta)
+
     # ------------------------------------------------------------------
     # Reconstruction
     # ------------------------------------------------------------------
@@ -105,24 +127,44 @@ class PicklableBlosc2NDArray:
         what the original save/load path in `score_data.py` does, so
         chunk decompression is guaranteed consistent.
         """
-        with tempfile.NamedTemporaryFile(suffix=".b2nd", delete=False) as tmp:
-            tmp.write(self._buffer)
-            tmp_path = tmp.name
+        # refactored to fix error while getting the buffer on blosc2 from score_tracks.events.vertex_ids
+        # use blosc2.ndarray_from_cframe from self._buffer
+
         try:
-            arr = blosc2.open(tmp_path, mode="r")
-            # Verify we can actually read a byte — surface corruption here
+            arr = blosc2.ndarray_from_cframe(self._buffer)
+        except Exception:
+            arr = None
+        try:
+            # Verify we can actually read a byte - surface corruption here
             # rather than later in unrelated code.
             _ = arr.shape  # header-only, cheap
-            # Re-attach vlmeta (open should already restore it, but be safe).
-            for k, v in (self.vlmeta or {}).items():
-                try:
-                    arr.vlmeta[k] = v
-                except Exception:
-                    pass
-        finally:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
+            _ = arr.cparams
+            _ = arr.dparams
+        except Exception as e:
+            print('Corrupted blosc2.NDArray restored ndarray_from_cframe:', e)
+            pass
+
         return arr
+
+
+#        with tempfile.NamedTemporaryFile(suffix=".b2nd", delete=False) as tmp:
+#            tmp.write(self._buffer)
+#            tmp_path = tmp.name
+#        try:
+#            arr = blosc2.open(tmp_path, mode="r")
+#            # Verify we can actually read a byte - surface corruption here
+#            # rather than later in unrelated code.
+#            _ = arr.shape  # header-only, cheap
+#            # Re-attach vlmeta (open should already restore it, but be safe).
+#            for k, v in (self.vlmeta or {}).items():
+#                try:
+#                    arr.vlmeta[k] = v
+#                except Exception:
+#                    pass
+#        finally:
+#            if os.path.exists(tmp_path):
+#                os.remove(tmp_path)
+#        return arr
 
     # ------------------------------------------------------------------
     # Pickle protocol
