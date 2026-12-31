@@ -28,7 +28,7 @@ from ..lib.klepto_entity_store import KleptoEntityStore
 from ..lib.debug_utils import debug_print, set_debug, set_debug_prefix
 
 # Collections that should be fully hydrated at init-time, and always kept hot.
-_EAGER_COLLECTIONS = frozenset({"score_tracks"})
+_EAGER_COLLECTIONS = frozenset({})
 
 # Singletons always kept in _singleton dict (not persisted together).
 _EAGER_SINGLETONS = frozenset({})
@@ -298,7 +298,7 @@ class EntityManager:
     # ------------------------------------------------------------------
     # Flush / close
     # ------------------------------------------------------------------
-    def dump(self, is_score_track_final: bool = False):
+    def dump(self):
         """Flush all hot / in-memory collections to klepto."""
         for name in self.entities_map:
             container: Dict[int, Any] = getattr(self, f"_{name}", {})
