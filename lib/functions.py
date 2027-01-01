@@ -9,6 +9,7 @@ import numpy as np
 import numba as nb
 import resampy
 import soundfile as sf
+from scipy.spatial import cKDTree
 from typing import Any, Tuple, Optional, List, Union, Dict
 
 from ..lib.filter import LinkwitzRileyFilter
