@@ -35,7 +35,7 @@ _EAGER_SINGLETONS = frozenset({})
 
 _EAGER_EFFIMERAL = frozenset({
     "config", "frames", "sample_counter", "connected_buffer", "frequency_bands",
-    "connected_buffer", "rigidbody_synth", "resonance_synth",
+    "connected_buffer", "rigidbody_synth", "resonance_synth", "dispersion_patterns",
     "objects", "sources", "outputs", "wave_propagators", 
     "soxel_grid", "geometry_data", "material_properties", "medium_properties",
 })
