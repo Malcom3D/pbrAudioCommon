@@ -23,6 +23,7 @@ import pickle
 import shutil
 import klepto
 import blosc2
+import tempfile
 import threading
 import numpy as np
 import numba as nb
@@ -243,10 +244,18 @@ class KleptoEntityStore:
 
     def _save_meta(self) -> None:
         # Atomic-ish write: write to tmp then rename.
-        tmp = self._meta_path + ".tmp"
+
+        tmp = next(tempfile._get_candidate_names())
+        tmp = self._meta_path + tmp
         with open(tmp, "wb") as f:
             pickle.dump(self._meta, f, protocol=pickle.HIGHEST_PROTOCOL)
         os.replace(tmp, self._meta_path)
+#        os.remove(tmp)
+
+#        tmp = self._meta_path + ".tmp"
+#        with open(tmp, "wb") as f:
+#            pickle.dump(self._meta, f, protocol=pickle.HIGHEST_PROTOCOL)
+#        os.replace(tmp, self._meta_path)
 
     def _archive_path(self, entity: str) -> str:
         return os.path.join(self.root, entity)
